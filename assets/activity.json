@@ -1,7 +1,7 @@
 {
   "owner": "LL0rddd",
   "scope": "personal_public_and_private",
-  "as_of": "2026-12-01",
+  "as_of": "2026-12-02",
   "months": [
     {
       "month": "2026-07",
@@ -29,14 +29,14 @@
     },
     {
       "month": "2026-11",
-      "commits": 1600,
+      "commits": 1601,
       "pull_requests": 142,
       "repositories": 46
     },
     {
       "month": "2026-12",
-      "commits": 0,
-      "pull_requests": 0,
+      "commits": 117,
+      "pull_requests": 2,
       "repositories": 46
     }
   ],
