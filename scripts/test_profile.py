@@ -2,8 +2,11 @@ import json
 import hashlib
 import io
 import re
+import os
 import ssl
+import subprocess
 import tempfile
+import textwrap
 import unittest
 from datetime import date
 from email.message import Message
@@ -579,6 +582,110 @@ class RecoveryTests(unittest.TestCase):
         budget.searches = activity.MAX_SEARCH_REQUESTS
         with self.assertRaisesRegex(activity.CollectionUnavailable, "search/commits 2026-10-01..2026-10-26; used=90, limit=90"):
             budget.request("search/commits?q=author%3ALL0rddd%20author-date%3A2026-10-01..2026-10-26")
+
+
+class PublishStepTests(unittest.TestCase):
+    """Roda o bloco de publicação do workflow (padrão M5) contra um remoto local, com um `gh` falso."""
+
+    BRANCH = "m5/atividade-perfil"
+    INDICATORS = ("assets/activity.json", "assets/activity.svg", "assets/activity.gif",
+                  "assets/versioned/activity-a.svg", "assets/versioned/activity-a.gif")
+
+    def setUp(self):
+        text = (ROOT / ".github/workflows/refresh-activity.yml").read_text()
+        match = re.search(r"- name: Publicar os indicadores numa branch m5.*?\n {8}run: \|\n((?: {10}.*\n|\n)+)", text, re.S)
+        self.assertIsNotNone(match, "passo de publicação não encontrado no workflow")
+        self.tmp = Path(tempfile.mkdtemp())
+        self.addCleanup(lambda: subprocess.run(["rm", "-rf", str(self.tmp)], check=False))
+        (self.tmp / "publicar.sh").write_text(textwrap.dedent(match[1]))
+        bin_dir = self.tmp / "bin"
+        bin_dir.mkdir()
+        gh = bin_dir / "gh"
+        gh.write_text('#!/bin/sh\necho "$*" >> "$GH_FAKE_DIR/calls"\n'
+                      'case "$1 $2" in\n'
+                      '  "pr list") [ -f "$GH_FAKE_DIR/open" ] && echo 7; exit 0 ;;\n'
+                      '  "pr create") [ -f "$GH_FAKE_DIR/deny" ] && exit 1; touch "$GH_FAKE_DIR/open"; exit 0 ;;\n'
+                      'esac\nexit 0\n')
+        gh.chmod(0o755)
+        self.env = {**os.environ, "PATH": f"{bin_dir}:{os.environ['PATH']}", "GH_TOKEN": "synthetic-test-value",
+                    "BRANCH_PR": self.BRANCH, "GH_FAKE_DIR": str(self.tmp), "GIT_CONFIG_GLOBAL": os.devnull,
+                    "GIT_CONFIG_NOSYSTEM": "1"}
+        self.remote, self.work = self.tmp / "remote.git", self.tmp / "work"
+        self.git("init", "-q", "--bare", str(self.remote), cwd=self.tmp)
+        self.git("init", "-q", "-b", "main", str(self.work), cwd=self.tmp)
+        self.git("config", "user.name", "t")
+        self.git("config", "user.email", "t@example.invalid")
+        (self.work / "README.md").write_text("v0\n")
+        self.write_indicators("0")
+        self.git("add", "-A")
+        self.git("commit", "-qm", "base")
+        self.git("remote", "add", "origin", str(self.remote))
+        self.git("push", "-q", "origin", "main")
+
+    def git(self, *args, cwd=None):
+        return subprocess.run(["git", *args], cwd=cwd or self.work, env=self.env, check=True,
+                              capture_output=True, text=True).stdout.strip()
+
+    def remote_git(self, *args):
+        return self.git("--git-dir", str(self.remote), *args, cwd=self.tmp)
+
+    def write_indicators(self, value):
+        for name in self.INDICATORS:
+            path = self.work / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(value + "\n")
+
+    def collect(self, value):
+        self.write_indicators(value)
+        run = subprocess.run(["bash", "-e", str(self.tmp / "publicar.sh")], cwd=self.work, env=self.env,
+                             capture_output=True, text=True)
+        self.git("checkout", "-q", "--", ".")
+        self.git("reset", "-q")
+        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+        return run
+
+    def gh_calls(self):
+        calls = self.tmp / "calls"
+        return calls.read_text().splitlines() if calls.exists() else []
+
+    def test_publishes_to_m5_branch_without_touching_main(self):
+        main_before = self.remote_git("rev-parse", "main")
+        self.collect("1")
+        self.assertEqual(self.remote_git("rev-parse", "main"), main_before)
+        self.assertIn("1", self.remote_git("show", f"{self.BRANCH}:assets/activity.json"))
+        self.assertTrue(any(c.startswith("pr create --base main --head " + self.BRANCH) for c in self.gh_calls()))
+
+    def test_existing_branch_advances_with_branch_tip_and_main_as_parents(self):
+        self.collect("1")
+        tip = self.remote_git("rev-parse", self.BRANCH)
+        self.git("checkout", "-q", "main")
+        (self.work / "README.md").write_text("v1\n")
+        self.git("commit", "-qam", "main avançou")
+        self.git("push", "-q", "origin", "main")
+        main_now = self.remote_git("rev-parse", "main")
+        self.collect("2")
+        parents = self.remote_git("rev-list", "--parents", "-n", "1", self.BRANCH).split()[1:]
+        self.assertEqual(parents, [tip, main_now])
+        self.assertEqual(self.remote_git("rev-parse", "main"), main_now)
+        changed = self.remote_git("diff", "--name-only", "main", self.BRANCH).splitlines()
+        self.assertEqual(sorted(changed), sorted(self.INDICATORS))
+
+    def test_same_tree_does_not_publish_again(self):
+        self.collect("1")
+        tip = self.remote_git("rev-parse", self.BRANCH)
+        run = self.collect("1")
+        self.assertEqual(self.remote_git("rev-parse", self.BRANCH), tip)
+        self.assertIn("nada a publicar", run.stdout)
+
+    def test_missing_pr_is_retried_when_tree_is_unchanged(self):
+        (self.tmp / "deny").touch()
+        run = self.collect("1")
+        self.assertIn("::warning::", run.stdout)
+        (self.tmp / "deny").unlink()
+        self.collect("1")
+        creates = [c for c in self.gh_calls() if c.startswith("pr create")]
+        self.assertEqual(len(creates), 2)
+        self.assertTrue((self.tmp / "open").exists())
 
 
 if __name__ == "__main__":

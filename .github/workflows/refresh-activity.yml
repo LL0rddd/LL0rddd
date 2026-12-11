@@ -66,6 +66,16 @@ jobs:
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           msg='chore: atualizar indicadores de atividade'
+          # Garante o PR mesmo quando não há commit novo (ex.: a criação falhou antes por falta de permissão).
+          garantir_pr() {
+            aberto=$(gh pr list --head "$BRANCH_PR" --base main --state open --json number --jq '.[0].number // empty')
+            if [ -n "$aberto" ]; then
+              echo "PR #$aberto aberto para $BRANCH_PR."
+            elif ! gh pr create --base main --head "$BRANCH_PR" --title "$msg" \
+                --body 'PR mantido pelo workflow refresh-activity.yml (padrão M5): cada coleta avança esta branch. Merge pelo usuário.'; then
+              echo "::warning::Indicadores publicados em $BRANCH_PR, mas o PR não foi aberto. Ative 'Allow GitHub Actions to create and approve pull requests' (Settings > Actions > General) ou abra o PR à mão."
+            fi
+          }
           arvore=$(git write-tree)
           base=$(git rev-parse HEAD)
           # Sem forçar: a branch só avança. Se ela já existe, o commit novo tem como pais a ponta dela e o main atual,
@@ -74,6 +84,7 @@ jobs:
             ponta=$(git rev-parse FETCH_HEAD)
             if [ "$(git rev-parse "$ponta^{tree}")" = "$arvore" ]; then
               echo "Indicadores iguais aos de $BRANCH_PR; nada a publicar."
+              garantir_pr
               exit 0
             fi
             novo=$(git commit-tree "$arvore" -p "$ponta" -p "$base" -m "$msg")
@@ -82,10 +93,4 @@ jobs:
             novo=$(git commit-tree "$arvore" -p "$base" -m "$msg")
           fi
           git push origin "$novo:refs/heads/$BRANCH_PR"
-          aberto=$(gh pr list --head "$BRANCH_PR" --base main --state open --json number --jq '.[0].number // empty')
-          if [ -n "$aberto" ]; then
-            echo "PR #$aberto atualizado com a coleta nova."
-          elif ! gh pr create --base main --head "$BRANCH_PR" --title "$msg" \
-              --body 'PR mantido pelo workflow refresh-activity.yml (padrão M5): cada coleta avança esta branch. Merge pelo usuário.'; then
-            echo "::warning::Indicadores publicados em $BRANCH_PR, mas o PR não foi aberto. Ative 'Allow GitHub Actions to create and approve pull requests' (Settings > Actions > General) ou abra o PR à mão."
-          fi
+          garantir_pr
