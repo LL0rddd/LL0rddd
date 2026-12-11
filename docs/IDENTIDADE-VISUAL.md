@@ -89,6 +89,12 @@ executa **a cada hora, no minuto 17 (UTC)**, sem depender de este computador est
 Também permite execução manual em Actions → Atualizar atividade do perfil → Run workflow
 e executa quando o coletor ou o próprio workflow são atualizados na `main`.
 
+Desde 11/12/2026 (padrão M5) a coleta **não vai direto para a `main`**: avança a branch
+`m5/atividade-perfil` (sem forçar) e mantém um único PR aberto para a `main`; o perfil só muda
+quando o PR é mesclado pelo usuário. Abrir o PR exige a opção *Allow GitHub Actions to create
+and approve pull requests* (Settings → Actions → General); sem ela, o job avisa e a branch
+continua atualizada para abrir o PR à mão.
+
 - Secret necessário: `PROFILE_METRICS_TOKEN`, de LL0rddd, com acesso de leitura aos
   repositórios privados que devem entrar nos totais. Um token dedicado de leitura é
   preferível; uma credencial pessoal mais ampla só deve ser armazenada com autorização.

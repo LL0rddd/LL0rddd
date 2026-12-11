@@ -199,7 +199,12 @@ class ProfileTests(unittest.TestCase):
         self.assertNotIn(".metrics-raw", workflow)
         self.assertNotIn("--force", workflow)
         self.assertNotIn("git add .", workflow)
-        self.assertIn("git push origin HEAD:refs/heads/main", workflow)
+        # Padrão M5 (11/12/2026): nada de push direto para o main; a coleta vai para uma branch m5 com PR.
+        self.assertNotIn("HEAD:refs/heads/main", workflow)
+        self.assertNotIn("HEAD:main", workflow)
+        self.assertIn("BRANCH_PR: m5/atividade-perfil", workflow)
+        self.assertIn('git push origin "$novo:refs/heads/$BRANCH_PR"', workflow)
+        self.assertIn('gh pr create --base main --head "$BRANCH_PR"', workflow)
         self.assertIn("41898282+github-actions[bot]", workflow)
         self.assertEqual(len(re.findall(r"uses: actions/[a-z-]+@[0-9a-f]{40}", workflow)), 2)
 

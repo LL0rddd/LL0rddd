@@ -24,6 +24,7 @@ jobs:
     timeout-minutes: 10
     permissions:
       contents: write
+      pull-requests: write
     steps:
       - name: Checkout da branch principal
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
@@ -48,16 +49,43 @@ jobs:
           python scripts/refresh_activity.py
       - name: Validar métricas e imagens atualizadas
         run: python -m unittest discover -s scripts -p test_profile.py
-      - name: Publicar apenas os indicadores do perfil
+      # Padrão M5 (11/12/2026): nada vai direto para o main. Os indicadores vão para a branch fixa abaixo e um PR
+      # único fica aberto para o main; o merge é do usuário.
+      - name: Publicar os indicadores numa branch m5 e manter o PR aberto
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH_PR: m5/atividade-perfil
         run: |
           git add -- README.md assets/activity.json assets/activity.svg assets/activity.gif \
             'assets/versioned/activity-*.svg' 'assets/versioned/activity-*.gif'
           git diff --cached --check
           if git diff --cached --quiet; then
-            echo 'Indicadores sem alterações.'
+            echo 'Indicadores sem alterações em relação ao main.'
             exit 0
           fi
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git commit -m 'chore: atualizar indicadores de atividade'
-          git push origin HEAD:refs/heads/main
+          msg='chore: atualizar indicadores de atividade'
+          arvore=$(git write-tree)
+          base=$(git rev-parse HEAD)
+          # Sem forçar: a branch só avança. Se ela já existe, o commit novo tem como pais a ponta dela e o main atual,
+          # com a árvore desta coleta (main + indicadores novos); o PR mostra só os indicadores.
+          if git fetch --depth=1 origin "refs/heads/$BRANCH_PR"; then
+            ponta=$(git rev-parse FETCH_HEAD)
+            if [ "$(git rev-parse "$ponta^{tree}")" = "$arvore" ]; then
+              echo "Indicadores iguais aos de $BRANCH_PR; nada a publicar."
+              exit 0
+            fi
+            novo=$(git commit-tree "$arvore" -p "$ponta" -p "$base" -m "$msg")
+          else
+            echo "Branch $BRANCH_PR ainda não existe no remoto; será criada."
+            novo=$(git commit-tree "$arvore" -p "$base" -m "$msg")
+          fi
+          git push origin "$novo:refs/heads/$BRANCH_PR"
+          aberto=$(gh pr list --head "$BRANCH_PR" --base main --state open --json number --jq '.[0].number // empty')
+          if [ -n "$aberto" ]; then
+            echo "PR #$aberto atualizado com a coleta nova."
+          elif ! gh pr create --base main --head "$BRANCH_PR" --title "$msg" \
+              --body 'PR mantido pelo workflow refresh-activity.yml (padrão M5): cada coleta avança esta branch. Merge pelo usuário.'; then
+            echo "::warning::Indicadores publicados em $BRANCH_PR, mas o PR não foi aberto. Ative 'Allow GitHub Actions to create and approve pull requests' (Settings > Actions > General) ou abra o PR à mão."
+          fi
