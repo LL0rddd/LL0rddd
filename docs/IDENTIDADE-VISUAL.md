@@ -49,6 +49,11 @@ mensagens de commit, títulos de PRs, URLs ou outros detalhes dos repositórios 
   Na execução local, ficam preservadas na pasta do projeto com permissões 700/600. No
   runner hospedado do Actions, são temporárias e não são enviadas a logs ou artifacts
   públicos; para investigação persistente, execute a coleta local e preserve essa pasta.
+- Limite conhecido da máscara de cabeçalhos (`.meta.json`): se qualquer trecho de um
+  cabeçalho parecer credencial (ex.: palavra após `Bearer`), o valor **inteiro** vira tamanho
+  + prefixo de hash, mesmo quando era texto comum; o nome fica em `masked_headers`. Mascarar
+  só o trecho foi testado e descartado (PR #2, 11/12/2026): deixava em claro credenciais que o
+  detector não reconhece. Para ver o valor, repita a requisição localmente.
 - A coleta exige autenticação como LL0rddd e acesso aos repositórios privados. Falha
   sem autenticação, sem privados visíveis ou com busca incompleta; não recua silenciosamente
   para números exclusivamente públicos. Quando a API informa a contagem privada esperada,
