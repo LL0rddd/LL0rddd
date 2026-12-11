@@ -49,6 +49,11 @@ mensagens de commit, títulos de PRs, URLs ou outros detalhes dos repositórios 
   Na execução local, ficam preservadas na pasta do projeto com permissões 700/600. No
   runner hospedado do Actions, são temporárias e não são enviadas a logs ou artifacts
   públicos; para investigação persistente, execute a coleta local e preserve essa pasta.
+- Limite conhecido da máscara de cabeçalhos (`.meta.json`): se qualquer trecho de um
+  cabeçalho parecer credencial (ex.: palavra após `Bearer`), o valor **inteiro** vira tamanho
+  + prefixo de hash, mesmo quando era texto comum; o nome fica em `masked_headers`. Mascarar
+  só o trecho foi testado e descartado (PR #2, 11/12/2026): deixava em claro credenciais que o
+  detector não reconhece. Para ver o valor, repita a requisição localmente.
 - A coleta exige autenticação como LL0rddd e acesso aos repositórios privados. Falha
   sem autenticação, sem privados visíveis ou com busca incompleta; não recua silenciosamente
   para números exclusivamente públicos. Quando a API informa a contagem privada esperada,
@@ -88,6 +93,12 @@ O workflow [Atualizar atividade do perfil](../.github/workflows/refresh-activity
 executa **a cada hora, no minuto 17 (UTC)**, sem depender de este computador estar ligado.
 Também permite execução manual em Actions → Atualizar atividade do perfil → Run workflow
 e executa quando o coletor ou o próprio workflow são atualizados na `main`.
+
+Desde 11/12/2026 (padrão M5) a coleta **não vai direto para a `main`**: avança a branch
+`m5/atividade-perfil` (sem forçar) e mantém um único PR aberto para a `main`; o perfil só muda
+quando o PR é mesclado pelo usuário. Abrir o PR exige a opção *Allow GitHub Actions to create
+and approve pull requests* (Settings → Actions → General); sem ela, o job avisa e a branch
+continua atualizada para abrir o PR à mão.
 
 - Secret necessário: `PROFILE_METRICS_TOKEN`, de LL0rddd, com acesso de leitura aos
   repositórios privados que devem entrar nos totais. Um token dedicado de leitura é
