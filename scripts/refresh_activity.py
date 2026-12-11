@@ -101,8 +101,12 @@ def preserve_response(endpoint, raw, status, headers, category, *, diagnostic=No
                  "x-auth-token", "x-access-token", "x-api-token", "authentication-info"}
     for key, value in header_items(headers):
         key = key.lower()
-        if key in sensitive or safe_detail(value) != value:
+        if key in sensitive:
             saved_headers.append([key, masked_value(value)])
+            masked_headers.append(key)
+        elif (detail := safe_detail(value)) != value:
+            # Só o trecho que parece credencial vira <omitted:{bytes,sha256_prefix}>; o resto do valor fica.
+            saved_headers.append([key, detail])
             masked_headers.append(key)
         else:
             saved_headers.append([key, value])

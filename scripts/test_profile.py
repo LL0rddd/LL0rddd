@@ -498,6 +498,26 @@ class RecoveryTests(unittest.TestCase):
             self.assertNotIn(value, self.stdout.getvalue())
         self.assertNotIn("PRIVATE_COOKIE_VALUE_123456789", json.dumps(saved))
 
+    def test_header_false_positive_keeps_text_and_masks_only_the_match(self):
+        # Achado 4 da revisão do Codex (01a26333): texto comum após "Bearer" apagava o cabeçalho inteiro.
+        token = "ghp_" + "A" * 36
+        headers = Message()
+        headers.add_header("X-Debug-Note", "Bearer documentation; see https://docs.github.com/rest")
+        headers.add_header("X-Echo", "prefix " + token + " suffix")
+        response = self.Response()
+        response.headers = headers
+        with patch.object(activity.urllib.request, "urlopen", return_value=response):
+            activity.api("user/repos?visibility=all&page=1")
+        saved = json.loads(next(self.run.glob("*.meta.json")).read_text())
+        note = saved["headers"]["x-debug-note"]
+        self.assertIsInstance(note, str)
+        self.assertIn("; see https://docs.github.com/rest", note)
+        self.assertIn('Bearer <omitted:{"masked":true,"bytes":13}>', note)
+        echo = saved["headers"]["x-echo"]
+        self.assertTrue(echo.startswith("prefix <omitted:") and echo.endswith("> suffix"), echo)
+        self.assertNotIn(token, json.dumps(saved))
+        self.assertEqual(saved["masked_headers"], ["x-debug-note", "x-echo"])
+
     def test_attempt_timing_exception_reason_and_token_mask_are_saved(self):
         token = "REQUEST_SECRET_CANARY"
         error = activity.urllib.error.URLError("TLS failure with " + token)

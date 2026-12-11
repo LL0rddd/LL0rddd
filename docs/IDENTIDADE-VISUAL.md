@@ -46,6 +46,9 @@ mensagens de commit, títulos de PRs, URLs ou outros detalhes dos repositórios 
 - O rodapé identifica explicitamente o mês atual como parcial; a janela nunca depende
   de meses fixos escritos manualmente.
 - Respostas brutas da API ficam em `.metrics-raw/`, ignoradas pelo Git e sem tokens.
+  Cabeçalhos sensíveis (cookie, authorization etc.) viram tamanho + prefixo de hash; nos
+  demais, só o trecho que parece credencial (ex.: após `Bearer`) é trocado, e o resto do
+  valor fica, com o nome do cabeçalho listado em `masked_headers`.
   Na execução local, ficam preservadas na pasta do projeto com permissões 700/600. No
   runner hospedado do Actions, são temporárias e não são enviadas a logs ou artifacts
   públicos; para investigação persistente, execute a coleta local e preserve essa pasta.
