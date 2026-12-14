@@ -1,3 +1,4 @@
 /assets/linkedin_profiles/*.jpg
 /.metrics-raw/
 __pycache__/
+.DS_Store
