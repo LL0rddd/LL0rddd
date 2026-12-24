@@ -5,7 +5,7 @@
 <text x="16" y="24" fill="#f1f5f9" font-size="12" font-family="Segoe UI,Helvetica,Arial,sans-serif">Atividade em código</text>
 <text x="360" y="24" fill="#b4c3d5" font-size="11" font-family="Segoe UI,Helvetica,Arial,sans-serif">jul–dez 2026 · públicos + privados</text>
 <text x="16" y="51" fill="#b4c3d5" font-size="11" font-family="Segoe UI,Helvetica,Arial,sans-serif">Commits</text>
-<text x="16" y="77" fill="#f1f5f9" font-size="20" font-family="Segoe UI,Helvetica,Arial,sans-serif">4.529</text>
+<text x="16" y="77" fill="#f1f5f9" font-size="20" font-family="Segoe UI,Helvetica,Arial,sans-serif">4.625</text>
 <path d="M16 127 H184" fill="none" stroke="#233653"/>
 <rect x="22" y="127.00" width="14" height="0.00" rx="2" fill="#22d3ee"><title>jul: 0</title></rect>
 <text x="20" y="143" fill="#b4c3d5" font-size="11" font-family="Segoe UI,Helvetica,Arial,sans-serif">jul</text>
@@ -17,23 +17,23 @@
 <text x="101" y="143" fill="#b4c3d5" font-size="11" font-family="Segoe UI,Helvetica,Arial,sans-serif">out</text>
 <rect x="130" y="96.40" width="14" height="30.60" rx="2" fill="#22d3ee"><title>nov: 1611</title></rect>
 <text x="128" y="143" fill="#b4c3d5" font-size="11" font-family="Segoe UI,Helvetica,Arial,sans-serif">nov</text>
-<rect x="157" y="107.51" width="14" height="19.49" rx="2" fill="#22d3ee"><title>dez: 1026</title></rect>
+<rect x="157" y="105.69" width="14" height="21.31" rx="2" fill="#22d3ee"><title>dez: 1122</title></rect>
 <text x="155" y="143" fill="#b4c3d5" font-size="11" font-family="Segoe UI,Helvetica,Arial,sans-serif">dez</text>
 <text x="16" y="161" fill="#b4c3d5" font-size="11" font-family="Segoe UI,Helvetica,Arial,sans-serif">indexados em 6 meses</text>
 <text x="206" y="51" fill="#b4c3d5" font-size="11" font-family="Segoe UI,Helvetica,Arial,sans-serif">Pull requests</text>
-<text x="206" y="77" fill="#f1f5f9" font-size="20" font-family="Segoe UI,Helvetica,Arial,sans-serif">372</text>
+<text x="206" y="77" fill="#f1f5f9" font-size="20" font-family="Segoe UI,Helvetica,Arial,sans-serif">389</text>
 <path d="M206 127 H374" fill="none" stroke="#233653"/>
 <rect x="212" y="127.00" width="14" height="0.00" rx="2" fill="#a78bfa"><title>jul: 0</title></rect>
 <text x="210" y="143" fill="#b4c3d5" font-size="11" font-family="Segoe UI,Helvetica,Arial,sans-serif">jul</text>
 <rect x="239" y="127.00" width="14" height="0.00" rx="2" fill="#a78bfa"><title>ago: 0</title></rect>
 <text x="237" y="143" fill="#b4c3d5" font-size="11" font-family="Segoe UI,Helvetica,Arial,sans-serif">ago</text>
-<rect x="266" y="126.65" width="14" height="0.35" rx="2" fill="#a78bfa"><title>set: 2</title></rect>
+<rect x="266" y="126.68" width="14" height="0.32" rx="2" fill="#a78bfa"><title>set: 2</title></rect>
 <text x="264" y="143" fill="#b4c3d5" font-size="11" font-family="Segoe UI,Helvetica,Arial,sans-serif">set</text>
-<rect x="293" y="118.22" width="14" height="8.78" rx="2" fill="#a78bfa"><title>out: 50</title></rect>
+<rect x="293" y="118.99" width="14" height="8.01" rx="2" fill="#a78bfa"><title>out: 50</title></rect>
 <text x="291" y="143" fill="#b4c3d5" font-size="11" font-family="Segoe UI,Helvetica,Arial,sans-serif">out</text>
-<rect x="320" y="102.07" width="14" height="24.93" rx="2" fill="#a78bfa"><title>nov: 142</title></rect>
+<rect x="320" y="104.24" width="14" height="22.76" rx="2" fill="#a78bfa"><title>nov: 142</title></rect>
 <text x="318" y="143" fill="#b4c3d5" font-size="11" font-family="Segoe UI,Helvetica,Arial,sans-serif">nov</text>
-<rect x="347" y="95.75" width="14" height="31.25" rx="2" fill="#a78bfa"><title>dez: 178</title></rect>
+<rect x="347" y="95.75" width="14" height="31.25" rx="2" fill="#a78bfa"><title>dez: 195</title></rect>
 <text x="345" y="143" fill="#b4c3d5" font-size="11" font-family="Segoe UI,Helvetica,Arial,sans-serif">dez</text>
 <text x="206" y="161" fill="#b4c3d5" font-size="11" font-family="Segoe UI,Helvetica,Arial,sans-serif">criados em 6 meses</text>
 <text x="396" y="51" fill="#b4c3d5" font-size="11" font-family="Segoe UI,Helvetica,Arial,sans-serif">Repositórios</text>
